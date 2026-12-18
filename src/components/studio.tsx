@@ -34,6 +34,31 @@ type HistoryItem = {
   createdAt: string;
 };
 
+const writeClipboardText = async (text: string) => {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+  } catch {
+    // Fall through to the compatibility path below.
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "true");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  const copied = document.execCommand("copy");
+  textarea.remove();
+
+  if (!copied) {
+    throw new Error("Clipboard access is unavailable");
+  }
+};
+
 type LyricsForm = {
   topic: string;
   genre: string;
@@ -213,14 +238,14 @@ export default function Studio() {
 
   const copyResult = async () => {
     if (!result) return;
-    await navigator.clipboard.writeText(result);
+    await writeClipboardText(result);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
   };
 
   const copyHistoryResult = async (item: HistoryItem) => {
     if (!item.result) return;
-    await navigator.clipboard.writeText(item.result);
+    await writeClipboardText(item.result);
     setCopiedHistoryId(item.id);
     window.setTimeout(() => setCopiedHistoryId((current) => current === item.id ? null : current), 1800);
   };
