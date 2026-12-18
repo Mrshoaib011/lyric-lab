@@ -52,7 +52,7 @@ For production, set the same environment variables in Vercel and run `npm run bu
 
 ## AI model and free-tier note
 
-The app is configured for "gpt-5.4-mini" through the official OpenAI JavaScript SDK and Responses API. The official model page lists a paid token price and says the Free rate-limit tier is not supported, so this project does not claim that GPT-5.4 mini has unlimited daily free API credits. To switch providers later, replace the server adapter in src/lib/openai.ts and keep the /api/generate response contract unchanged; the UI and credit system do not need to change.
+The app is configured for `gpt-5.4-mini` through the official OpenAI JavaScript SDK and Responses API. For eligible API organizations, enabling the OpenAI data-sharing setting for inputs and outputs can activate the daily data-sharing incentive tier: GPT-5.4 mini and GPT-5.4 nano are included in the 10M-token model group, with up to 2.5M complimentary tokens per day for Build organizations or up to 10M per day for Launch and Grow organizations. This allowance applies only to eligible traffic shared with OpenAI, is shared across the models in that group, resets daily at 00:00 UTC, and overage is billed at normal rates; the organization must still have a positive balance. The normal model page's Free rate-limit tier is separate and may say unsupported, so eligibility must be confirmed in the organization's Data Sharing settings and Usage dashboard. To switch to `gpt-5.4-nano`, another provider, or a paid model later, set `OPENAI_MODEL` or replace the server adapter in `src/lib/openai.ts` while keeping the `/api/generate` response contract unchanged.
 
 ## Credit concurrency design
 
@@ -66,7 +66,7 @@ No password is committed to the repository. Create a test account from the signu
 
 ### 1. How did you find and select your free AI model/API?
 
-I checked the official OpenAI model documentation and chose "gpt-5.4-mini" because it is designed for fast, high-volume text workloads and is available through the Responses API. The important limitation is that the current model page lists usage pricing and does not support the Free rate-limit tier, so an API key with billing or available credits is required. The model can still be replaced cleanly because all provider-specific code is isolated in the server-side OpenAI adapter and generation route.
+I compared the official OpenAI model documentation and selected `gpt-5.4-mini` because it is designed for high-volume workloads and works with the Responses API. For testing, the useful free allowance is OpenAI's data-sharing incentive: when an eligible organization enables sharing of inputs and outputs, GPT-5.4 mini and nano share a daily complimentary-token pool of up to 2.5M tokens for Build organizations or 10M tokens for Launch and Grow organizations. The allowance is only for eligible shared traffic, resets daily at 00:00 UTC, excludes tools and some other workloads, and overage is billed normally, so I would verify eligibility in the Data Sharing settings before promising free usage. The provider can still be replaced cleanly because all OpenAI-specific code is isolated in the server-side adapter and generation route.
 
 ### 2. Two requests arrive at the same time with enough credits for only one. How do you prevent both from using the credits?
 
