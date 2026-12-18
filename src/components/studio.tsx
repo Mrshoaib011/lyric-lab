@@ -119,6 +119,8 @@ export default function Studio() {
   const [generationLoading, setGenerationLoading] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
+  const [copiedHistoryId, setCopiedHistoryId] = useState<string | null>(null);
 
   const cost = mode === "lyrics" ? 5 : 2;
   const canGenerate = mode === "lyrics" ? lyrics.topic.trim().length >= 2 : prompt.idea.trim().length >= 2;
@@ -193,6 +195,7 @@ export default function Studio() {
       setResult(data.result);
       setResultKind(mode);
       setCredits(data.credits);
+      setExpandedHistoryId(null);
       await refreshHistory();
     } catch (generationError) {
       setError(generationError instanceof Error ? generationError.message : "Generation failed.");
@@ -213,6 +216,13 @@ export default function Studio() {
     await navigator.clipboard.writeText(result);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
+  };
+
+  const copyHistoryResult = async (item: HistoryItem) => {
+    if (!item.result) return;
+    await navigator.clipboard.writeText(item.result);
+    setCopiedHistoryId(item.id);
+    window.setTimeout(() => setCopiedHistoryId((current) => current === item.id ? null : current), 1800);
   };
 
   const historyTitle = (item: HistoryItem) => {
@@ -294,8 +304,8 @@ export default function Studio() {
 
           <div className="composer-card">
             <div className="mode-switch">
-              <button className={mode === "lyrics" ? "mode-button active" : "mode-button"} onClick={() => { setMode("lyrics"); setError(""); }}><PenNib size={17} /> Lyrics <span>5</span></button>
-              <button className={mode === "prompt" ? "mode-button active" : "mode-button"} onClick={() => { setMode("prompt"); setError(""); }}><Waveform size={17} /> Music prompt <span>2</span></button>
+              <button className={mode === "lyrics" ? "mode-button active" : "mode-button"} onClick={() => { setMode("lyrics"); setError(""); }}><PenNib size={17} /> Lyrics</button>
+              <button className={mode === "prompt" ? "mode-button active" : "mode-button"} onClick={() => { setMode("prompt"); setError(""); }}><Waveform size={17} /> Music prompt</button>
             </div>
 
             {mode === "lyrics" ? (
@@ -316,7 +326,7 @@ export default function Studio() {
             )}
 
             <div className="composer-footer">
-              <div className="cost-note"><span className="mini-pulse" /> Uses {cost} credits <span className="muted">· {credits} left</span></div>
+              <div className="cost-note"><span className="mini-pulse" /> Uses {cost} credits</div>
               <button className="primary-button generate-button" onClick={generate} disabled={generationLoading || !canGenerate || credits < cost}>{generationLoading ? "Composing…" : mode === "lyrics" ? "Generate lyrics" : "Generate prompt"} <ArrowUpRight size={18} /></button>
             </div>
             {credits < cost && <p className="form-error credit-error">You need more credits for this format. Prompt mode costs less.</p>}
@@ -334,7 +344,7 @@ export default function Studio() {
               <>
                 <div className="result-card-top"><span className="soft-chip">{resultKind === "lyrics" ? "LYRICS" : "MUSIC PROMPT"}</span><button className="copy-button" onClick={copyResult}>{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? "Copied" : "Copy"}</button></div>
                 <div className={resultKind === "lyrics" ? "result-text lyrics-text" : "result-text"}>{result}</div>
-                <div className="result-card-bottom"><span>Generated with {process.env.NEXT_PUBLIC_APP_MODEL || "GPT-5.4 mini"}</span><span>{result.split(/\s+/).length} words</span></div>
+                <div className="result-card-bottom"><span>{result.split(/\s+/).length} words</span></div>
               </>
             ) : (
               <div className="empty-result"><div className="empty-orbit"><MusicNote size={28} /></div><h3>Your first take will land here.</h3><p>Give the model a direction, a mood, and one honest detail.</p><span className="empty-hint">Tip: specificity makes better songs.</span></div>
@@ -349,7 +359,29 @@ export default function Studio() {
           <span className="archive-count">{history.length ? history.length + " saved" : "Your archive is quiet"}</span>
         </div>
         {history.length ? (
-          <div className="history-list">{history.map((item) => <article className="history-item" key={item.id}><div className="history-icon">{item.type === "LYRICS" ? <PenNib size={17} /> : <Waveform size={17} />}</div><div className="history-main"><div className="history-meta"><span>{item.type === "LYRICS" ? "Lyrics" : "Music prompt"}</span><span>·</span><span><Clock3 size={13} /> {new Date(item.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span></div><h3>{historyTitle(item)}</h3><p>{item.result?.slice(0, 150)}{item.result && item.result.length > 150 ? "…" : ""}</p></div><span className="history-cost">−{item.cost}</span></article>)}</div>
+          <div className="history-list">{history.map((item) => {
+            const expanded = expandedHistoryId === item.id;
+            return (
+              <article className={expanded ? "history-item expanded" : "history-item"} key={item.id}>
+                <button type="button" className="history-trigger" onClick={() => setExpandedHistoryId(expanded ? null : item.id)} aria-expanded={expanded}>
+                  <span className="history-icon">{item.type === "LYRICS" ? <PenNib size={17} /> : <Waveform size={17} />}</span>
+                  <span className="history-main">
+                    <span className="history-meta"><span>{item.type === "LYRICS" ? "Lyrics" : "Music prompt"}</span><span>·</span><span><Clock3 size={13} /> {new Date(item.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span></span>
+                    <span className="history-title">{historyTitle(item)}</span>
+                    <span className="history-summary">{item.result?.slice(0, 150)}{item.result && item.result.length > 150 ? "…" : ""}</span>
+                  </span>
+                  <span className="history-open-label">{expanded ? "Close" : "Open"} <ArrowUpRight size={14} /></span>
+                </button>
+                <span className="history-cost">−{item.cost}</span>
+                {expanded && (
+                  <div className="history-expanded">
+                    <div className="history-expanded-top"><span>{item.type === "LYRICS" ? "Full lyrics" : "Full music prompt"}</span><button type="button" className="copy-button" onClick={(event) => { event.stopPropagation(); void copyHistoryResult(item); }}>{copiedHistoryId === item.id ? <Check size={15} /> : <Copy size={15} />} {copiedHistoryId === item.id ? "Copied" : "Copy"}</button></div>
+                    <p>{item.result}</p>
+                  </div>
+                )}
+              </article>
+            );
+          })}</div>
         ) : (
           <div className="archive-empty"><BookOpen size={20} /><p>Generated pieces will appear here, ready to revisit.</p></div>
         )}
