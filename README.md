@@ -37,7 +37,7 @@ Fill in:
 
 ```bash
 npm run db:generate
-npm run db:migrate -- --name init
+npm run db:deploy
 ```
 
 ### 4. Start the app
@@ -48,7 +48,7 @@ npm run dev
 
 Open http://localhost:3000, create an account, and start generating.
 
-For production, set the same environment variables in Vercel and run npm run db:deploy during deployment. Use a managed PostgreSQL provider; local SQLite is intentionally not used because Vercel serverless filesystems are ephemeral.
+For production, set the same environment variables in Vercel and run `npm run build`; the build script applies committed Prisma migrations before compiling Next.js. Use a managed PostgreSQL provider; local SQLite is intentionally not used because Vercel serverless filesystems are ephemeral.
 
 ## AI model and free-tier note
 
